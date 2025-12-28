@@ -1,0 +1,9 @@
+{
+  "name": "XR Messenger",
+  "description": "A premium, real-time web messenger with live voice, presence discovery, and smart AI features using Gemini. Features a high-end dark and red aesthetic.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

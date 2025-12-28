@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Check if the user is logged in
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the current user is an admin
+    function isAdmin() {
+      return isAuthenticated() && 
+             exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isAdmin == true;
+    }
+
+    // Profiles: DEBUG - Allow all
+    match /users/{userId} {
+      allow read, write: if true;
+    }
+
+    // Chat threads and messages
+    match /chats/{chatId} {
+      // Allow read/write if the user is a participant or an admin
+      allow read, write: if isAuthenticated() && (chatId.split('_').hasAny([request.auth.uid]) || isAdmin());
+      
+      match /messages/{messageId} {
+        allow read, write: if isAuthenticated() && (chatId.split('_').hasAny([request.auth.uid]) || isAdmin());
+      }
+    }
+    
+    // Ephemeral status updates
+    match /status/{statusId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && (request.resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // Fallback for any other collections to prevent blocking legitimate but undefined paths
+    match /{document=**} {
+      allow read, write: if isAuthenticated() && isAdmin();
+    }
+  }
+}
